@@ -119,14 +119,14 @@ export async function triggerBookingNotification(
 
   try {
     const { queueNotification, notifyAdmins } = await import('@/lib/notifications/notification-service');
-    const { doc, getDoc } = await import('firebase/firestore');
+    const { adminDb } = await import('@/lib/firebase-admin');
 
-    // Fetch default meet link from global settings
+    // Fetch default meet link from global settings via adminDb (server-safe)
     let defaultMeetLink = '';
     try {
-      const settingsSnap = await getDoc(doc(db, 'settings', 'global'));
-      if (settingsSnap.exists()) {
-        defaultMeetLink = settingsSnap.data().google_meet_link || '';
+      const settingsSnap = await adminDb.collection('settings').doc('global').get();
+      if (settingsSnap.exists) {
+        defaultMeetLink = (settingsSnap.data() || {}).google_meet_link || '';
       }
     } catch (e) {
       console.error('Error fetching global settings for meet link:', e);
@@ -147,11 +147,19 @@ export async function triggerBookingNotification(
       actualStatus: bookingData.status || '',
     };
 
+    const isPackageSession = Boolean(bookingData.package_id || bookingData.is_somatic_plan);
+    const isAutoBooked = (bookingData.status === 'booked' || bookingData.status === 'confirmed') && bookingData.payment_status === 'paid';
+
     let templateType: any = 'booking_status_changed';
-    if (eventType === 'created') {
-      templateType = 'booking_pending_payment';
-    } else if (eventType === 'confirmed') {
+    if (eventType === 'confirmed') {
       templateType = 'booking_confirmation';
+    } else if (eventType === 'created') {
+      // If the booking is already booked/paid (package re-booking session 2, 3, 4), send booking confirmation!
+      if (isAutoBooked || isPackageSession || bookingData.status === 'booked') {
+        templateType = 'booking_confirmation';
+      } else {
+        templateType = 'booking_pending_payment';
+      }
     } else if (eventType === 'cancelled') {
       const isExpired = bookingData.status_timeline?.some((t: any) => t.note?.toLowerCase().includes('expired') || t.status?.toLowerCase().includes('expired')) || false;
       templateType = isExpired ? 'booking_payment_expired' : 'booking_cancelled';
@@ -166,32 +174,32 @@ export async function triggerBookingNotification(
       user_id || undefined
     );
 
-    // Save dashboard notification
-    const { addDoc, collection, serverTimestamp } = await import('firebase/firestore');
-    await addDoc(collection(db, 'notifications'), {
-      user_id: user_id || null,
-      type: eventType === 'created' ? 'booking_created' : `booking_${eventType}`,
-      title: `Booking Update: ${eventType}`,
-      message: `Your session booking ${service_title} is ${eventType === 'created' ? 'pending' : eventType}.`,
-      read: false,
-      created_at: serverTimestamp(),
-    }).catch((err) => console.error('[Notifications] Failed to save DB notification:', err));
+    // Save dashboard notification using adminDb
+    try {
+      await adminDb.collection('notifications').add({
+        user_id: user_id || null,
+        type: eventType === 'created' ? (isAutoBooked ? 'booking_confirmed' : 'booking_created') : `booking_${eventType}`,
+        title: `Booking Update: ${eventType === 'created' && isAutoBooked ? 'Confirmed' : eventType}`,
+        message: `Your session booking ${service_title}${sessionSuffix} is ${eventType === 'created' && isAutoBooked ? 'confirmed' : eventType}.`,
+        read: false,
+        created_at: new Date().toISOString(),
+      });
+    } catch (dbNotifErr) {
+      console.error('[Notifications] Failed to save DB notification:', dbNotifErr);
+    }
 
     // Admin Alert:
     // 1. Alert admin when a session is fully paid and confirmed
     // 2. Alert admin when a package session is scheduled (e.g. Somatic package 2nd/3rd/4th session rebooked)
     // 3. Alert admin when a session is rescheduled (date/time updated)
-    const isPackageSession = Boolean(bookingData.package_id || bookingData.is_somatic_plan);
-    const isAutoBooked = (bookingData.status === 'booked' || bookingData.status === 'confirmed') && bookingData.payment_status === 'paid';
-
-    if (eventType === 'confirmed') {
+    if (eventType === 'confirmed' && (!isPackageSession || !bookingData.session_number || bookingData.session_number === 1)) {
       await notifyAdmins(
         'New Confirmed Booking',
         client_name,
         `Session for ${service_title}${sessionSuffix} scheduled on ${dateStr} at ${timeStr} IST. Payment confirmed.`,
         bookingId
       );
-    } else if (eventType === 'created' && (isAutoBooked || isPackageSession || bookingData.status === 'booked')) {
+    } else if (isPackageSession || isAutoBooked || bookingData.status === 'booked') {
       // Re-booked / package session
       const sessionLabel = bookingData.session_number ? `Session ${bookingData.session_number}` : 'Next Session';
       await notifyAdmins(

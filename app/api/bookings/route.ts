@@ -593,7 +593,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Double booking detected or transaction failed.' }, { status: 500 });
     }
 
-    // Trigger Notification outside transaction in the background to return response instantly
+    // Trigger Notification outside transaction
     if (insertedBookingData && newBookingId) {
       writeAuditLog('Booking Created', 'User', { 
         bookingId: newBookingId, 
@@ -601,8 +601,13 @@ export async function POST(req: Request) {
         start_time: insertedBookingData.start_time 
       }).catch((err) => console.error('[Background Audit Error]:', err));
 
-      triggerBookingNotification(newBookingId, insertedBookingData, 'created')
-        .catch((err) => console.error('[Background Notification Error]:', err));
+      const isSubsequentBooking = activePkg ? true : false;
+      const notifEventType = isSubsequentBooking ? 'confirmed' : 'created';
+      try {
+        await triggerBookingNotification(newBookingId, insertedBookingData, notifEventType);
+      } catch (err) {
+        console.error('[Notification Trigger Error]:', err);
+      }
     }
  
     return NextResponse.json({

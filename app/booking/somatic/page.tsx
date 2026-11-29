@@ -86,7 +86,8 @@ function SomaticBookingFlowContent() {
         );
         const snap = await getDocs(q);
         if (!snap.empty) {
-          setActivePackage(snap.docs[0].data());
+          const docSnap = snap.docs[0];
+          setActivePackage({ id: docSnap.id, ...docSnap.data() });
         }
       } catch (err) {
         console.error('Failed to load active package details on booking page:', err);
