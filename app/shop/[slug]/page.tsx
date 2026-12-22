@@ -83,7 +83,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
   const bundlePriceInr = product.bundle_price_inr || 1500;
 
   return (
-    <div className="relative bg-background/30 backdrop-blur-[2px] z-10 min-h-screen pt-28">
+    <div className="relative bg-background/30 backdrop-blur-[2px] z-10 min-h-screen pt-28 overflow-x-hidden">
       <ProductViewTracker product={{
         id: product.id,
         name: product.name,
@@ -103,7 +103,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
 
           {/* Info */}
           <div
-            className="backdrop-blur-md border border-white/10 p-6 sm:p-8 rounded-[2rem] text-white/95 h-fit"
+            className="backdrop-blur-md border border-white/10 p-6 sm:p-8 rounded-[2rem] text-white/95 h-fit min-w-0"
             style={{ backgroundColor: 'rgba(18, 15, 14, 0.8)' }}
           >
             <div className="flex items-center gap-2">
