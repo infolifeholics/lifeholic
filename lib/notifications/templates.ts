@@ -426,6 +426,31 @@ export const EMAIL_TEMPLATES = {
             <p style="margin: 10px 0 0 0; font-size: 12px; color: #666666;">Order ID: ${vars.orderNumber || 'N/A'} · Secure personal download link (valid for 7 days)</p>
           </div>
         ` : ''}
+        ${items.some((item: any) => item.type === 'physical') ? `
+          <hr style="border: 0; border-top: 1px solid #eee; margin: 24px 0;" />
+          <h3 style="color: #333; margin-bottom: 10px;">💎 Physical Crystal Order &amp; Shipping Summary (${vars.orderNumber || 'N/A'})</h3>
+          <p style="font-size: 14px; color: #444;">Your energised crystals are confirmed and will be shipped to your address:</p>
+          <table style="width: 100%; border-collapse: collapse; margin-bottom: 16px;">
+            <thead>
+              <tr style="border-bottom: 2px solid #eee; font-weight: bold; color: #555;">
+                <th style="text-align: left; padding: 8px;">Item</th>
+                <th style="text-align: center; padding: 8px;">Qty</th>
+                <th style="text-align: right; padding: 8px;">Price</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${items.map((item: any) => `
+                <tr style="border-bottom: 1px solid #eee;">
+                  <td style="padding: 8px;">${item.title || item.name || 'Product'}</td>
+                  <td style="text-align: center; padding: 8px;">${item.quantity || 1}</td>
+                  <td style="text-align: right; padding: 8px;">${item.price} ${currency}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+          <div style="text-align: right; font-weight: bold; font-size: 15px; color: #333;">Total Paid: ${total} ${currency}</div>
+          ${vars.shippingAddress ? `<p style="margin-top: 14px; font-size: 13px; color: #444;"><strong>Shipping Address:</strong><br/>${vars.shippingAddress}</p>` : ''}
+        ` : ''}
       `;
       return getBaseHtml(vars.digitalProductSubject || 'Order Confirmed', content, vars);
     }
