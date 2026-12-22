@@ -356,7 +356,13 @@ export async function POST(req: NextRequest) {
 
     // Prepare digital product delivery if order contains digital items
     let digitalDeliveryPayload: Record<string, any> = {};
-    const digitalItem = (mergedOrder.items || []).find((i: any) => i.type === 'digital');
+    const digitalItem = (mergedOrder.items || []).find(
+      (i: any) =>
+        i.type === 'digital' ||
+        i.id === 'the-manifestation-blueprint' ||
+        i.slug === 'the-manifestation-blueprint-release-realign-create' ||
+        String(i.name || '').toUpperCase().includes('MANIFESTATION BLUEPRINT')
+    );
     if (digitalItem) {
       try {
         const {
