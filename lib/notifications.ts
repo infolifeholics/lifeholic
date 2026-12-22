@@ -266,6 +266,54 @@ export async function triggerOrderNotification(orderId: string, orderData: any) 
 
   const isGift = Boolean(orderData.is_gift || (items || []).some((i: any) => i.is_gift));
 
+  // Auto-detect digital product (e.g. Manifestation Blueprint) even if called from Razorpay webhook
+  let digitalProductEmailBody = orderData.digitalProductEmailBody;
+  let digitalProductSubject = orderData.digitalProductSubject;
+  let digitalCoverImage = orderData.digitalCoverImage;
+  let digitalPdfPath = orderData.digitalPdfPath;
+  let digitalDownloadUrl = orderData.digitalDownloadUrl;
+
+  const digitalItem = (items || []).find(
+    (i: any) =>
+      i.type === 'digital' ||
+      i.id === 'the-manifestation-blueprint' ||
+      i.slug === 'the-manifestation-blueprint-release-realign-create' ||
+      String(i.name || '').toUpperCase().includes('MANIFESTATION BLUEPRINT')
+  );
+
+  if (digitalItem && !digitalProductEmailBody) {
+    try {
+      const {
+        generateDigitalDownloadToken,
+        MANIFESTATION_BLUEPRINT_COVER,
+        MANIFESTATION_BLUEPRINT_EMAIL_BODY,
+        MANIFESTATION_BLUEPRINT_EMAIL_SUBJECT,
+        MANIFESTATION_BLUEPRINT_PDF_PATH,
+      } = await import('@/lib/digital-products');
+
+      const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.thelifeholics.com').replace(/\/$/, '');
+      const token = generateDigitalDownloadToken(orderId, digitalItem.id, email || '');
+      digitalDownloadUrl = digitalDownloadUrl || `${siteUrl}/api/shop/digital-download?token=${encodeURIComponent(token)}`;
+      digitalProductEmailBody = MANIFESTATION_BLUEPRINT_EMAIL_BODY;
+      digitalProductSubject = digitalProductSubject || MANIFESTATION_BLUEPRINT_EMAIL_SUBJECT;
+      digitalCoverImage = digitalCoverImage || `${siteUrl}${MANIFESTATION_BLUEPRINT_COVER}`;
+      digitalPdfPath = digitalPdfPath || MANIFESTATION_BLUEPRINT_PDF_PATH;
+
+      const prodSnap = await adminDb.collection('products').doc(digitalItem.id).get();
+      if (prodSnap.exists) {
+        const pData = prodSnap.data() || {};
+        if (pData.digital_email_body) digitalProductEmailBody = pData.digital_email_body;
+        if (pData.digital_email_subject) digitalProductSubject = pData.digital_email_subject;
+        if (pData.digital_pdf_path) digitalPdfPath = pData.digital_pdf_path;
+        if (pData.image) {
+          digitalCoverImage = pData.image.startsWith('http') ? pData.image : `${siteUrl}${pData.image}`;
+        }
+      }
+    } catch (digErr) {
+      console.error('[Notifications] Failed to auto-populate digital product payload:', digErr);
+    }
+  }
+
   const vars = {
     memberName: full_name || 'Customer',
     orderNumber: orderNumber || 'N/A',
@@ -276,11 +324,11 @@ export async function triggerOrderNotification(orderId: string, orderData: any) 
     clientEmail: email || '',
     clientPhone: phone || '',
     isGift,
-    digitalProductEmailBody: orderData.digitalProductEmailBody || undefined,
-    digitalProductSubject: orderData.digitalProductSubject || undefined,
-    digitalDownloadUrl: orderData.digitalDownloadUrl || undefined,
-    digitalCoverImage: orderData.digitalCoverImage || undefined,
-    digitalPdfPath: orderData.digitalPdfPath || undefined,
+    digitalProductEmailBody: digitalProductEmailBody || undefined,
+    digitalProductSubject: digitalProductSubject || undefined,
+    digitalDownloadUrl: digitalDownloadUrl || undefined,
+    digitalCoverImage: digitalCoverImage || undefined,
+    digitalPdfPath: digitalPdfPath || undefined,
     paymentId: orderData.razorpay_payment_id || orderData.payment_ref || undefined,
     paymentStatus: orderData.payment_status || 'paid',
   };
