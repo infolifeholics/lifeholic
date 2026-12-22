@@ -24,6 +24,12 @@ export interface TemplateVars {
   orderItems?: any[];
   orderTotal?: number;
   orderCurrency?: string;
+  // Digital Product fields
+  digitalProductEmailBody?: string;
+  digitalProductSubject?: string;
+  digitalDownloadUrl?: string;
+  digitalCoverImage?: string;
+  paymentId?: string;
   shippingAddress?: string;
   isGift?: boolean;
 }
@@ -398,6 +404,32 @@ export const EMAIL_TEMPLATES = {
     const total = vars.orderTotal || 0;
     const currency = vars.orderCurrency || 'INR';
     const isGift = Boolean(vars.isGift || items.some((item: any) => item.is_gift));
+
+    if (vars.digitalProductEmailBody) {
+      const escapedWithLinks = vars.digitalProductEmailBody
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" style="color: #b8860b; text-decoration: underline; word-break: break-all;">$1</a>');
+
+      const content = `
+        ${vars.digitalCoverImage ? `
+          <div style="text-align: center; margin-bottom: 24px;">
+            <img src="${vars.digitalCoverImage}" alt="THE MANIFESTATION BLUEPRINT" style="max-width: 280px; width: 100%; height: auto; border-radius: 12px; border: 1px solid #e5e7eb; box-shadow: 0 4px 14px rgba(0,0,0,0.08);" />
+          </div>
+        ` : ''}
+        <div style="white-space: pre-line; font-size: 15px; line-height: 1.7; color: #222222; margin-bottom: 28px;">${escapedWithLinks}</div>
+        ${vars.digitalDownloadUrl ? `
+          <div style="background-color: #faf8f5; border: 1px solid #d4af37; border-radius: 12px; padding: 20px; text-align: center; margin: 24px 0;">
+            <p style="margin: 0 0 12px 0; font-weight: bold; color: #111111; font-size: 15px;">📥 Your Complete Manifestation Guide (PDF)</p>
+            <a href="${vars.digitalDownloadUrl}" class="btn" style="display: inline-block; background-color: #d4af37; color: #000000; font-weight: bold; padding: 12px 28px; border-radius: 999px; text-decoration: none;">Download PDF Guide</a>
+            <p style="margin: 10px 0 0 0; font-size: 12px; color: #666666;">Order ID: ${vars.orderNumber || 'N/A'} · Secure personal download link (valid for 7 days)</p>
+          </div>
+        ` : ''}
+      `;
+      return getBaseHtml(vars.digitalProductSubject || 'Order Confirmed', content, vars);
+    }
+
     const content = `
       <h2 style="color: #c5a880; margin-bottom: 20px;">Lifeholics Order Confirmation</h2>
       <p>Hello ${vars.memberName || 'Customer'}, thank you for your order! Your trust is received with deep gratitude 🙏</p> 

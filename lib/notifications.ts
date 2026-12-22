@@ -242,16 +242,18 @@ export async function triggerOrderNotification(orderId: string, orderData: any) 
   const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL || process.env.ADMIN_EMAIL || 'support@thelifeholics.com';
   console.log(`[Notifications] Triggering order notification for Order Number: ${orderNumber}`);
 
-  // Add Dashboard Notification
+  const { adminDb } = await import('@/lib/firebase-admin');
+
+  // Add Dashboard Notification (for user if logged in, and for admin)
   if (user_id) {
     try {
-      await addDoc(collection(db, 'notifications'), {
+      await adminDb.collection('notifications').add({
         user_id,
         type: 'order_created',
         title: 'Order Confirmed',
-        message: `Your order ${orderNumber} for ${items.length} item(s) has been placed successfully.`,
+        message: `Your order ${orderNumber} for ${(items || []).length} item(s) has been placed successfully.`,
         read: false,
-        created_at: serverTimestamp(),
+        created_at: new Date().toISOString(),
       });
     } catch (err) {
       console.error('[Notifications] Failed to add order notification to Firestore:', err);
@@ -274,6 +276,12 @@ export async function triggerOrderNotification(orderId: string, orderData: any) 
     clientEmail: email || '',
     clientPhone: phone || '',
     isGift,
+    digitalProductEmailBody: orderData.digitalProductEmailBody || undefined,
+    digitalProductSubject: orderData.digitalProductSubject || undefined,
+    digitalDownloadUrl: orderData.digitalDownloadUrl || undefined,
+    digitalCoverImage: orderData.digitalCoverImage || undefined,
+    paymentId: orderData.razorpay_payment_id || orderData.payment_ref || undefined,
+    paymentStatus: orderData.payment_status || 'paid',
   };
 
   try {
@@ -289,6 +297,11 @@ export async function triggerOrderNotification(orderId: string, orderData: any) 
       user_id || undefined
     );
 
+    await adminDb.collection('orders').doc(orderId).set({
+      emailStatus: 'sent',
+      emailSentAt: new Date().toISOString(),
+    }, { merge: true }).catch(() => {});
+
     // 2. Queue Admin Notification
     const ownerPhone = process.env.WASENDER_OWNER_PHONE || '917485001044';
     await queueNotification(
@@ -302,6 +315,9 @@ export async function triggerOrderNotification(orderId: string, orderData: any) 
     console.log(`[Notifications] Successfully queued order notifications for Order Number: ${orderNumber}`);
   } catch (err) {
     console.error('[Notifications] Failed to queue order notifications:', err);
+    await adminDb.collection('orders').doc(orderId).set({
+      emailStatus: 'failed',
+    }, { merge: true }).catch(() => {});
   }
 }
 

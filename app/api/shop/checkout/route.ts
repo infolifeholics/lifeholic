@@ -91,11 +91,71 @@ export async function POST(req: Request) {
     let hasPhysical = false;
 
     for (const item of items) {
-      const productSnap = await adminDb.collection('products').doc(item.id).get();
+      const isBundleItem = typeof item.id === 'string' && item.id.endsWith('__bundle');
+      const lookupId = isBundleItem ? item.id.replace(/__bundle$/, '') : item.id;
+      const productSnap = await adminDb.collection('products').doc(lookupId).get();
       if (!productSnap.exists) {
         return NextResponse.json({ error: `Product not found.` }, { status: 404 });
       }
       const product = productSnap.data() || {};
+
+      if (isBundleItem) {
+        hasPhysical = true;
+        const bundlePriceInr = typeof product.bundle_price_inr === 'number' ? product.bundle_price_inr : 1500;
+        const digitalPartInr = typeof product.price_inr === 'number' ? product.price_inr : 700;
+        const remainingInr = Math.max(0, bundlePriceInr - digitalPartInr);
+        const crystalSlugs = (product.bundle_crystals && product.bundle_crystals.length > 0)
+          ? product.bundle_crystals
+          : [
+              { id: 'crystalforclarityandprotection', slug: 'crystalforclarityandprotection', name: 'Crystal for Clarity and Protection' },
+              { id: 'selenite-crystal-rod', slug: 'selenite-crystal-rod', name: 'Selenite Crystal Rod' },
+            ];
+        const perCrystalInr = crystalSlugs.length > 0 ? Math.round(remainingInr / crystalSlugs.length) : 0;
+
+        calculatedSubtotalInr += bundlePriceInr * item.quantity;
+        const isItemGift = Boolean(item.is_gift) || Boolean(is_gift);
+
+        const convertedDigital = currency !== 'INR' ? convertInrToCurrency(digitalPartInr, targetRate || 0, currency) : digitalPartInr;
+        validatedItems.push({
+          id: lookupId,
+          slug: product.slug,
+          name: product.name,
+          price: convertedDigital,
+          price_inr: digitalPartInr,
+          quantity: item.quantity,
+          image: product.image,
+          type: 'digital',
+          is_gift: isItemGift,
+          bundle_option: 'Complete Kit + Crystals – ₹1,500',
+        });
+
+        for (const c of crystalSlugs) {
+          let cData: any = c;
+          try {
+            const cSnap = await adminDb.collection('products').doc(c.id).get();
+            if (cSnap.exists) {
+              cData = { id: cSnap.id, ...(cSnap.data() || {}) };
+            }
+          } catch {
+            // fallback to c
+          }
+          const convertedCrystal = currency !== 'INR' ? convertInrToCurrency(perCrystalInr, targetRate || 0, currency) : perCrystalInr;
+          validatedItems.push({
+            id: cData.id || c.id,
+            slug: cData.slug || c.slug,
+            name: cData.name || c.name,
+            price: convertedCrystal,
+            price_inr: perCrystalInr,
+            quantity: item.quantity,
+            image: cData.image || c.image || '',
+            type: 'physical',
+            is_gift: isItemGift,
+            bundle_option: 'Complete Kit + Crystals – ₹1,500',
+          });
+        }
+        continue;
+      }
+
       const itemType = item.type || product.type || 'digital';
       if (itemType === 'physical') hasPhysical = true;
 

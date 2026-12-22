@@ -46,6 +46,17 @@ export type Product = {
   updated_at?: string;
   featured?: boolean;
   best_seller?: boolean;
+  digital_email_subject?: string;
+  digital_email_body?: string;
+  digital_pdf_path?: string;
+  bundle_enabled?: boolean;
+  bundle_price_inr?: number;
+  bundle_crystals?: {
+    id: string;
+    slug: string;
+    name: string;
+    image?: string;
+  }[];
   amazonUrl?: string;
 };
 

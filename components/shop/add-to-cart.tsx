@@ -2,6 +2,7 @@
 
 import { useMetaTracking } from '@/components/providers/meta-tracking-provider';
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { Minus, Plus, Check, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useCart } from '@/components/providers/cart-provider';
@@ -28,6 +29,8 @@ export function AddToCart({
     image: string;
     type: 'digital' | 'physical';
     stock: number | null;
+    bundleCrystals?: { id: string; slug: string; name: string; image: string }[];
+    bundlePriceInr?: number;
   };
 }) {
   const { items, add, setQuantity, remove, setGift } = useCart();
@@ -39,8 +42,13 @@ export function AddToCart({
   const [adding, setAdding] = useState(false);
   const [success, setSuccess] = useState(false);
   const [isGift, setIsGift] = useState(false);
+  const [selectedOption, setSelectedOption] = useState<'digital' | 'bundle'>('digital');
 
-  const cartItem = items.find((item) => item.id === product.id);
+  const hasBundleOption = Boolean(product.bundleCrystals && product.bundleCrystals.length > 0);
+  const isBundleSelected = hasBundleOption && selectedOption === 'bundle';
+  const activeCartId = isBundleSelected ? `${product.id}__bundle` : product.id;
+
+  const cartItem = items.find((item) => item.id === activeCartId);
 
   useEffect(() => {
     if (cartItem) {
@@ -52,8 +60,17 @@ export function AddToCart({
   const hasError = isInternational && Object.keys(rates).length === 0;
 
   const { actualPrice, discountedPrice, effectivePrice, isOnSale } = getEffectivePriceInr(product);
+  const activeEffectivePrice = isBundleSelected ? (product.bundlePriceInr || 1500) : effectivePrice;
 
   const displayPrimaryPrice = isInternational
+    ? convertInrToCurrency(activeEffectivePrice, exchangeRate || 0, currentCurrency)
+    : activeEffectivePrice;
+
+  const displayBundlePrice = isInternational
+    ? convertInrToCurrency(product.bundlePriceInr || 1500, exchangeRate || 0, currentCurrency)
+    : (product.bundlePriceInr || 1500);
+
+  const displayDigitalPrice = isInternational
     ? convertInrToCurrency(effectivePrice, exchangeRate || 0, currentCurrency)
     : effectivePrice;
 
@@ -89,14 +106,14 @@ export function AddToCart({
     setTimeout(() => {
       add(
         {
-          id: product.id,
+          id: activeCartId,
           slug: product.slug,
-          name: product.name,
-          price: effectivePrice, // Effective INR price for local cart
-          price_inr: product.price_inr,
-          compare_at_inr: product.compare_at_inr,
+          name: isBundleSelected ? `${product.name} (Complete Kit + Both Crystals)` : product.name,
+          price: activeEffectivePrice, // Effective INR price for local cart
+          price_inr: isBundleSelected ? (product.bundlePriceInr || 1500) : product.price_inr,
+          compare_at_inr: isBundleSelected ? null : product.compare_at_inr,
           image: product.image,
-          type: product.type,
+          type: isBundleSelected ? 'physical' : product.type,
           is_gift: isGift,
         },
         qty
@@ -150,10 +167,84 @@ export function AddToCart({
     </div>
   );
 
+  const renderBundleOptions = () => {
+    if (!hasBundleOption) return null;
+    return (
+      <div className="space-y-3 rounded-2xl border border-white/15 bg-white/5 p-4">
+        <p className="text-xs font-semibold uppercase tracking-wider text-gold">Choose Your Kit Option</p>
+        <div className="grid gap-3">
+          <button
+            type="button"
+            onClick={() => setSelectedOption('digital')}
+            className={cn(
+              'w-full rounded-xl border p-3.5 text-left transition-all',
+              selectedOption === 'digital'
+                ? 'border-gold bg-gold/15 text-white'
+                : 'border-white/10 bg-black/30 text-white/75 hover:border-white/30'
+            )}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-semibold">Option 1: Online Manifestation Kit</span>
+              <span className="font-display text-base font-semibold text-gold">
+                {formatPrice(displayDigitalPrice, currentCurrency)}
+              </span>
+            </div>
+            <p className="mt-1 text-xs text-white/60">
+              Complete Digital PDF Guide + Vision Board Templates (Instant Email Delivery)
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSelectedOption('bundle')}
+            className={cn(
+              'w-full rounded-xl border p-3.5 text-left transition-all',
+              selectedOption === 'bundle'
+                ? 'border-gold bg-gold/15 text-white'
+                : 'border-white/10 bg-black/30 text-white/75 hover:border-white/30'
+            )}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-semibold">Option 2: Complete Kit + Both Crystals</span>
+              <span className="font-display text-base font-semibold text-gold">
+                {formatPrice(displayBundlePrice, currentCurrency)}
+              </span>
+            </div>
+            <p className="mt-1 text-xs text-white/60">
+              Includes Digital PDF Kit + Both Energised Crystals (Shipped to your address)
+            </p>
+            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {product.bundleCrystals?.map((crystal) => (
+                <Link
+                  key={crystal.id}
+                  href={`/shop/${crystal.slug}`}
+                  onClick={(e) => e.stopPropagation()}
+                  className="flex items-center gap-2.5 rounded-lg border border-white/10 bg-black/40 p-2 transition-colors hover:border-gold/60 hover:bg-black/60"
+                >
+                  {crystal.image ? (
+                    <img
+                      src={crystal.image}
+                      alt={crystal.name}
+                      className="h-10 w-10 rounded-md object-cover shrink-0"
+                    />
+                  ) : null}
+                  <span className="text-xs font-medium text-white/90 hover:text-gold line-clamp-2 underline-offset-2 hover:underline">
+                    {crystal.name}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </button>
+        </div>
+      </div>
+    );
+  };
+
   // If already in cart, show quantity edit controls + Go to Cart button
   if (cartItem) {
     return (
       <div className="space-y-6">
+        {renderBundleOptions()}
         <div className="flex items-center gap-3 flex-wrap">
           {isOnSale && (
             <span className="text-lg text-white/50 line-through">{formatPrice(displayActualPrice as number, currentCurrency)}</span>
@@ -205,6 +296,7 @@ export function AddToCart({
 
   return (
     <div className="space-y-6">
+      {renderBundleOptions()}
       <div className="flex items-center gap-3 flex-wrap">
         {isLoading ? (
           <span className="text-sm text-white/50 animate-pulse">Loading regional price...</span>

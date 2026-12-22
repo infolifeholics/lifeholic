@@ -354,9 +354,55 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    // Prepare digital product delivery if order contains digital items
+    let digitalDeliveryPayload: Record<string, any> = {};
+    const digitalItem = (mergedOrder.items || []).find((i: any) => i.type === 'digital');
+    if (digitalItem) {
+      try {
+        const {
+          generateDigitalDownloadToken,
+          MANIFESTATION_BLUEPRINT_COVER,
+          MANIFESTATION_BLUEPRINT_EMAIL_BODY,
+          MANIFESTATION_BLUEPRINT_EMAIL_SUBJECT,
+        } = await import('@/lib/digital-products');
+
+        const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.thelifeholics.com').replace(/\/$/, '');
+        const token = generateDigitalDownloadToken(order_id, digitalItem.id, mergedOrder.email || '');
+        const digitalDownloadUrl = `${siteUrl}/api/shop/digital-download?token=${encodeURIComponent(token)}`;
+
+        let digitalProductEmailBody = MANIFESTATION_BLUEPRINT_EMAIL_BODY;
+        let digitalProductSubject = MANIFESTATION_BLUEPRINT_EMAIL_SUBJECT;
+        let digitalCoverImage = `${siteUrl}${MANIFESTATION_BLUEPRINT_COVER}`;
+
+        const prodSnap = await adminDb.collection('products').doc(digitalItem.id).get();
+        if (prodSnap.exists) {
+          const pData = prodSnap.data() || {};
+          if (pData.digital_email_body) digitalProductEmailBody = pData.digital_email_body;
+          if (pData.digital_email_subject) digitalProductSubject = pData.digital_email_subject;
+          if (pData.image) {
+            digitalCoverImage = pData.image.startsWith('http') ? pData.image : `${siteUrl}${pData.image}`;
+          }
+        }
+
+        await orderDocRef.set({
+          downloadAccessStatus: 'active',
+          digitalDownloadUrl,
+        }, { merge: true });
+
+        digitalDeliveryPayload = {
+          digitalDownloadUrl,
+          digitalProductEmailBody,
+          digitalProductSubject,
+          digitalCoverImage,
+        };
+      } catch (digErr) {
+        console.error('[VerifyPayment] Digital delivery prep error:', digErr);
+      }
+    }
+
     // Trigger Notification
     try {
-      await triggerOrderNotification(order_id, mergedOrder);
+      await triggerOrderNotification(order_id, { ...mergedOrder, ...digitalDeliveryPayload });
     } catch (err) {
       console.error('[Shop Notification Trigger Error]:', err);
     }

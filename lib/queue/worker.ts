@@ -42,7 +42,9 @@ export async function processNotificationJob(job: NotificationJob): Promise<void
   // ── 1. Push Email Task ───────────────────────────────────────────────────
   if (shouldSendEmail) {
     let subject = EMAIL_SUBJECTS[job.type] || 'LifeHolics Notification';
-    if (job.type === 'admin_alert') {
+    if (job.type === 'order_confirmation' && job.vars.digitalProductSubject) {
+      subject = job.vars.digitalProductSubject;
+    } else if (job.type === 'admin_alert') {
       const actionLower = job.vars.bookingStatus?.toLowerCase() || '';
       const detailsLower = job.vars.actionDetails?.toLowerCase() || '';
       const isProduct = actionLower.includes('order') || actionLower.includes('product') || detailsLower.includes('order') || detailsLower.includes('product');

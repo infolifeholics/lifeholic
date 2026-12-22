@@ -482,8 +482,91 @@ export function AdminProducts() {
                     <option value="Journals">Journals</option>
                     <option value="Ritual Objects">Ritual Objects</option>
                     <option value="Courses">Courses</option>
+                    <option value="Digital Product">Digital Product</option>
                   </select>
                 </div>
+                <div>
+                  <Label htmlFor="prod-type">Product Type *</Label>
+                  <select
+                    id="prod-type"
+                    value={editingProduct.type || 'physical'}
+                    onChange={(e) => setEditingProduct({ ...editingProduct, type: e.target.value as 'physical' | 'digital' })}
+                    className="mt-1.5 w-full rounded-xl border border-border bg-card px-3 py-2.5 text-sm text-foreground focus:ring-1 focus:ring-gold"
+                  >
+                    <option value="physical">Physical (Shipped)</option>
+                    <option value="digital">Digital (Email + PDF Download)</option>
+                  </select>
+                </div>
+              </div>
+
+              {editingProduct.type === 'digital' && (
+                <div className="space-y-4 rounded-2xl border border-gold/30 bg-gold/5 p-4">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-gold">Digital Product Delivery Settings</p>
+                  <div>
+                    <Label htmlFor="prod-digital-pdf">Private PDF Path</Label>
+                    <Input
+                      id="prod-digital-pdf"
+                      value={editingProduct.digital_pdf_path || ''}
+                      onChange={(e) => setEditingProduct({ ...editingProduct, digital_pdf_path: e.target.value })}
+                      placeholder="private/pdf/Vision Board Guide.pdf"
+                      className="mt-1.5"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="prod-digital-subject">Post-Purchase Email Subject</Label>
+                    <Input
+                      id="prod-digital-subject"
+                      value={editingProduct.digital_email_subject || ''}
+                      onChange={(e) => setEditingProduct({ ...editingProduct, digital_email_subject: e.target.value })}
+                      placeholder="✨ WELCOME TO YOUR NEW MANIFESTATION JOURNEY! ✨"
+                      className="mt-1.5"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="prod-digital-body">Post-Purchase Email Message</Label>
+                    <Textarea
+                      id="prod-digital-body"
+                      rows={6}
+                      value={editingProduct.digital_email_body || ''}
+                      onChange={(e) => setEditingProduct({ ...editingProduct, digital_email_body: e.target.value })}
+                      placeholder="Complete email message sent to customer after payment..."
+                      className="mt-1.5 font-mono text-xs"
+                    />
+                  </div>
+                  <div className="border-t border-gold/20 pt-3 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <Label htmlFor="prod-bundle-enabled" className="text-xs font-semibold text-gold">
+                        Enable Crystal Bundle Option (Complete Kit + Crystals)
+                      </Label>
+                      <input
+                        id="prod-bundle-enabled"
+                        type="checkbox"
+                        checked={Boolean(editingProduct.bundle_enabled)}
+                        onChange={(e) => setEditingProduct({ ...editingProduct, bundle_enabled: e.target.checked })}
+                        className="h-4 w-4 accent-gold"
+                      />
+                    </div>
+                    {editingProduct.bundle_enabled && (
+                      <div>
+                        <Label htmlFor="prod-bundle-price">Bundle Price (INR) *</Label>
+                        <Input
+                          id="prod-bundle-price"
+                          type="number"
+                          value={editingProduct.bundle_price_inr ?? 1500}
+                          onChange={(e) => setEditingProduct({ ...editingProduct, bundle_price_inr: Number(e.target.value) })}
+                          placeholder="1500"
+                          className="mt-1.5"
+                        />
+                        <p className="mt-1 text-[11px] text-muted-foreground">
+                          Attached Crystals: Crystal for Clarity and Protection + Selenite Crystal Rod
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label htmlFor="prod-type">Product Type *</Label>
                   <select

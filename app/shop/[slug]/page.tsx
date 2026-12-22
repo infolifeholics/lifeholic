@@ -55,6 +55,33 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
   const { isOnSale } = getEffectivePriceInr(product);
   const gallery = product.gallery && product.gallery.length ? product.gallery : [product.image];
 
+  const isBundleProduct =
+    product.bundle_enabled === true ||
+    (product.slug === 'the-manifestation-blueprint-release-realign-create' && product.bundle_enabled !== false);
+  const targetCrystalSlugs = ['crystalforclarityandprotection', 'selenite-crystal-rod'];
+  const bundleCrystals = isBundleProduct
+    ? (product.bundle_crystals && product.bundle_crystals.length > 0
+        ? product.bundle_crystals.map((bc) => {
+            const live = all.find((p) => p.id === bc.id || p.slug === bc.slug);
+            return {
+              id: live?.id || bc.id,
+              slug: live?.slug || bc.slug,
+              name: live?.name || bc.name,
+              image: live?.image || bc.image || '',
+            };
+          })
+        : targetCrystalSlugs
+            .map((cSlug) => all.find((p) => p.slug === cSlug))
+            .filter((p): p is NonNullable<typeof p> => Boolean(p))
+            .map((p) => ({
+              id: p.id,
+              slug: p.slug,
+              name: p.name,
+              image: p.image,
+            })))
+    : [];
+  const bundlePriceInr = product.bundle_price_inr || 1500;
+
   return (
     <div className="relative bg-background/30 backdrop-blur-[2px] z-10 min-h-screen pt-28">
       <ProductViewTracker product={{
@@ -96,7 +123,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
 
             {/* Pricing is handled dynamically by the AddToCart client component */}
 
-            <p className="mt-6 text-pretty text-base leading-relaxed text-white/90 font-medium">{product.description}</p>
+            <div className="mt-6 text-pretty text-base leading-relaxed text-white/90 font-medium whitespace-pre-line">{product.description}</div>
 
             {product.highlights && product.highlights.length > 0 && (
               <ul className="mt-6 grid gap-2 sm:grid-cols-2">
@@ -135,6 +162,8 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
                     price_inr: product.price_inr,
                     compare_at_inr: product.compare_at_inr,
                     image: product.image,
+                    bundleCrystals,
+                    bundlePriceInr,
                     type: product.type,
                     stock: product.stock,
                   }}
