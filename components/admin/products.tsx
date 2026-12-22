@@ -703,7 +703,11 @@ export function AdminProducts() {
                       ref={galleryImageInputRef}
                       type="file"
                       accept="image/*"
-                      onChange={(e) => e.target.files?.[0] && handleFileSelect(e.target.files[0], true)}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) handleFileSelect(file, true);
+                        e.target.value = '';
+                      }}
                       className="hidden"
                     />
                     <Button
