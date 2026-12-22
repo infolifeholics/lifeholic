@@ -296,7 +296,7 @@ export function CheckoutView() {
     <div>
       <Script src="https://checkout.razorpay.com/v1/checkout.js" onLoad={() => setRazorpayReady(true)} />
       <h1 className="font-display text-4xl font-medium tracking-tight text-foreground">Checkout</h1>
-      <div className="mt-10 grid gap-10 lg:grid-cols-[1.4fr_1fr] overflow-x-hidden">
+      <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] overflow-x-hidden">
         <form onSubmit={placeOrder} className="space-y-6">
           {/* Contact */}
           <div className="rounded-3xl border border-border/60 bg-card/60 p-6 shadow-soft">
