@@ -66,7 +66,12 @@ export async function getEmailConfig(): Promise<EmailConfig> {
   };
 }
 
-export async function sendEmail(to: string, subject: string, html: string): Promise<any> {
+export async function sendEmail(
+  to: string,
+  subject: string,
+  html: string,
+  attachments?: { filename: string; path: string }[]
+): Promise<any> {
   const config = await getEmailConfig();
 
   if (!config.smtp_host || !config.smtp_user || !config.smtp_password) {
@@ -98,6 +103,7 @@ export async function sendEmail(to: string, subject: string, html: string): Prom
     to: targetTo,
     subject: finalSubject,
     html,
+    ...(attachments && attachments.length > 0 ? { attachments } : {}),
   });
 
   return info;

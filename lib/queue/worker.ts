@@ -56,8 +56,17 @@ export async function processNotificationJob(job: NotificationJob): Promise<void
       console.error(`[Worker] Missing email template for type: ${job.type}`);
     } else {
       const html = templateFn(job.vars);
+      let attachments: { filename: string; path: string }[] | undefined;
+      if (job.type === 'order_confirmation' && job.vars.digitalPdfPath) {
+        const fs = await import('fs');
+        const path = await import('path');
+        const resolvedPdfPath = path.resolve(process.cwd(), job.vars.digitalPdfPath);
+        if (fs.existsSync(resolvedPdfPath)) {
+          attachments = [{ filename: 'Vision-Board-Guide-TheLifeHolics.pdf', path: resolvedPdfPath }];
+        }
+      }
       tasks.push(
-        sendEmail(job.recipientEmail, subject, html)
+        sendEmail(job.recipientEmail, subject, html, attachments)
           .then(() => ({ channel: 'Email' as const, success: true, error: '' }))
           .catch((err: any) => ({ channel: 'Email' as const, success: false, error: err?.message || 'SMTP delivery failure' }))
       );

@@ -280,6 +280,7 @@ export async function triggerOrderNotification(orderId: string, orderData: any) 
     digitalProductSubject: orderData.digitalProductSubject || undefined,
     digitalDownloadUrl: orderData.digitalDownloadUrl || undefined,
     digitalCoverImage: orderData.digitalCoverImage || undefined,
+    digitalPdfPath: orderData.digitalPdfPath || undefined,
     paymentId: orderData.razorpay_payment_id || orderData.payment_ref || undefined,
     paymentStatus: orderData.payment_status || 'paid',
   };

@@ -29,6 +29,7 @@ export interface TemplateVars {
   digitalProductSubject?: string;
   digitalDownloadUrl?: string;
   digitalCoverImage?: string;
+  digitalPdfPath?: string;
   paymentId?: string;
   shippingAddress?: string;
   isGift?: boolean;

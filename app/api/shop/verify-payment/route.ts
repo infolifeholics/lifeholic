@@ -394,6 +394,7 @@ export async function POST(req: NextRequest) {
           digitalProductEmailBody,
           digitalProductSubject,
           digitalCoverImage,
+          digitalPdfPath: 'private/pdf/Vision Board Guide.pdf',
         };
       } catch (digErr) {
         console.error('[VerifyPayment] Digital delivery prep error:', digErr);
