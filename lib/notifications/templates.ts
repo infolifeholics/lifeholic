@@ -420,13 +420,6 @@ export const EMAIL_TEMPLATES = {
           </div>
         ` : ''}
         <div style="white-space: pre-line; font-size: 15px; line-height: 1.7; color: #222222; margin-bottom: 28px;">${escapedWithLinks}</div>
-        ${vars.digitalDownloadUrl ? `
-          <div style="background-color: #faf8f5; border: 1px solid #d4af37; border-radius: 12px; padding: 20px; text-align: center; margin: 24px 0;">
-            <p style="margin: 0 0 12px 0; font-weight: bold; color: #111111; font-size: 15px;">📥 Your Complete Manifestation Guide (PDF)</p>
-            <a href="${vars.digitalDownloadUrl}" class="btn" style="display: inline-block; background-color: #d4af37; color: #000000; font-weight: bold; padding: 12px 28px; border-radius: 999px; text-decoration: none;">Download PDF Guide</a>
-            <p style="margin: 10px 0 0 0; font-size: 12px; color: #666666;">Order ID: ${vars.orderNumber || 'N/A'} · Secure personal download link (valid for 7 days)</p>
-          </div>
-        ` : ''}
         ${items.some((item: any) => item.type === 'physical') ? `
           <hr style="border: 0; border-top: 1px solid #eee; margin: 24px 0;" />
           <h3 style="color: #333; margin-bottom: 10px;">💎 Physical Crystal Order &amp; Shipping Summary (${vars.orderNumber || 'N/A'})</h3>
