@@ -184,13 +184,13 @@ export function AddToCart({
             )}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-semibold">Option 1: Online Manifestation Kit</span>
+              <span className="text-sm font-semibold">Option 1: Online Vision Board Kit</span>
               <span className="font-display text-base font-semibold text-gold">
                 {formatPrice(displayDigitalPrice, currentCurrency)}
               </span>
             </div>
             <p className="mt-1 text-xs text-white/60">
-              Complete Digital PDF Guide + Vision Board Templates (Instant Email Delivery)
+              Complete Digital Vision Board Kit + Digital PDF Guide + Vision Board Templates (Instant Email Delivery)
             </p>
           </button>
 
