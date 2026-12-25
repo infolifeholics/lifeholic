@@ -25,14 +25,14 @@ export function PwaInstall() {
 
     if (isIOS && !isDismissed) {
       setIsIOSDevice(true);
-      setIsVisible(true);
+      // setIsVisible(true);
     }
 
     const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
       setDeferredPrompt(e);
       if (!isDismissed) {
-        setIsVisible(true);
+        // setIsVisible(true);
       }
     };
 

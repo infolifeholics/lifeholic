@@ -133,7 +133,7 @@ export function SiteHeader() {
 
   return (
     <>
-      {showWhatsAppBanner && (
+      {/* {showWhatsAppBanner && (
         <div className="fixed top-0 inset-x-0 z-[60] bg-gold text-gold-foreground py-2 px-4 text-xs font-semibold flex items-center justify-between shadow-soft">
           <div className="flex-1 flex items-center justify-center gap-3 flex-wrap">
             <span>Stay updated with your booking on WhatsApp. Please add your WhatsApp number.</span>
@@ -158,11 +158,10 @@ export function SiteHeader() {
             <X className="h-4 w-4" />
           </button>
         </div>
-      )}
+      )} */}
       <header
         className={cn(
-          'fixed inset-x-0 z-50 transition-all duration-500',
-          showWhatsAppBanner ? 'top-10' : 'top-0',
+          'fixed inset-x-0 z-50 transition-all duration-500 top-0',
           scrolled ? 'py-3' : 'py-6'
         )}
       >
